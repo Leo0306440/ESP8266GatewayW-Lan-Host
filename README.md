@@ -1,95 +1,107 @@
 # ESP8266 Universal WiFi Gateway
 
-A NodeMCU ESP8266-based WiFi gateway/repeater project. It is designed to connect to an upstream WiFi network and provide a separate access point for local devices, with a web dashboard for configuration and diagnostics.
+A NodeMCU ESP8266-based WiFi gateway/repeater. The device connects to an upstream WiFi network and provides its own access point for downstream devices. A web portal is included for setup, saved WiFi profiles, manual connections, and diagnostics.
 
-> **Project status:** Development project. Feature availability and reliability depend on the exact firmware revision and ESP8266 core version. Not every feature described as planned or supported has been verified on every setup.
+**Status:** Development / experimental. This firmware has not been compiled or hardware-verified in this repository environment. Please verify it in Arduino IDE before flashing.
 
 ## Features
 
-- Station (STA) + Access Point (AP) operation
-- Up to 10 configurable WiFi profiles with automatic connection/fallback
-- Optional open-network scanning and connection (networks requiring captive-portal sign-in may need manual interaction and may not be usable)
-- Gateway access point for local devices
-- NAT/NAPT internet forwarding (depends on ESP8266 core/build support)
-- Web dashboard and configuration portal
-- WiFi scanning and manual upstream connection
-- System diagnostics: heap/free memory, uptime, CPU frequency, reset information, WiFi status/RSSI and network details, where supported by the firmware
-- Serial status output and diagnostic commands
-- Optional webhook-based notification framework (requires an external service and configuration)
-- LittleFS-based persistent settings (where implemented by the firmware)
+- STA + AP simultaneous WiFi mode
+- Up to 10 saved WiFi profiles stored in EEPROM
+- Automatic attempts to connect to saved profiles
+- Optional open-network fallback (can be disabled in the web settings)
+- Gateway AP remains available during upstream connection attempts
+- Web dashboard with STA and AP information
+- WiFi scanning and manual connection
+- Add/update/delete saved profiles
+- System diagnostics: free heap, CPU MHz, uptime, reset reason, flash/sketch information
+- STA network diagnostics: SSID, IP, gateway, subnet, DNS, RSSI, channel and MAC
+- AP diagnostics: SSID, IP, subnet, MAC, channel and connected-client count
+- NAT/NAPT internet forwarding (depends on selected ESP8266 core/lwIP build support)
+- Serial commands: `HELP`, `STATUS`, `SCAN`, `RECONNECT`
+- mDNS hostname: `esp-gateway.local` (when mDNS is available)
+
+**Not implemented in this release:** active MAC blocking, email/SMS delivery, notification/webhook sending, per-client IP/MAC listing, captive-portal bypass. Contact information or notifications should not be assumed to work unless a future firmware adds a provider integration.
 
 ## Hardware
 
 - NodeMCU 1.0 / ESP-12E ESP8266 development board
-- USB cable and a computer for programming
+- USB cable and computer
 - Stable USB power supply
-- Upstream WiFi network for initial setup
+- An existing WiFi network with internet access for initial configuration
 
-## Software
+## Software / Arduino IDE
 
 - Arduino IDE
-- ESP8266 Arduino Core **3.1.2** (the version used for development)
+- ESP8266 Arduino Core **3.1.2** target
 - Board: **NodeMCU 1.0 (ESP-12E Module)**
+- Serial Monitor: **115200 baud**
 
-Install/select the ESP8266 board package using the Arduino IDE Boards Manager. Select the NodeMCU 1.0 (ESP-12E Module) board, the correct COM port, and the core version used by this project.
+Install the ESP8266 board package using Boards Manager. Select the NodeMCU 1.0 (ESP-12E Module), the correct COM port, and the ESP8266 core version 3.1.2. If the NAT/lwIP menu is present, choose a compatible lwIP variant with NAPT support (the project target is commonly configured with **lwIP v2 Higher Bandwidth**; menu options vary by package build).
 
-## First-time setup (important)
+## First start — requires an existing WiFi network
 
-**For the first startup, configure at least one existing WiFi network that the gateway can connect to and that already provides internet access.** The first network is needed to bring the gateway online and access its configuration portal reliably.
+**For the first startup, configure at least one existing WiFi network that is already available and provides internet access.** Enter its SSID and password in the first profile in the firmware source before uploading. The example values `YOUR_HOME_WIFI` and `YOUR_WIFI_PASSWORD` are placeholders and must be replaced.
 
-1. Open the firmware source in Arduino IDE.
-2. Locate the WiFi profile/configuration section.
-3. Enter at least one existing WiFi network's SSID and password. Use placeholders only when sharing the source publicly; never commit personal credentials.
-4. Verify the sketch and upload it to the NodeMCU.
-5. Open Serial Monitor at **115200 baud** and wait for startup/status messages.
-6. Connect your computer or phone to the gateway's own access point. The AP name and password are defined in the firmware configuration; use the values configured in your copy.
-7. Open the gateway web page. The default local address is typically **http://192.168.4.1/**. If enabled and available, mDNS may also resolve as **http://esp-gateway.local/**.
-8. Sign in if the firmware's web authentication is enabled. Use the credentials configured in the sketch.
-9. Use the WiFi scan/manual-connect page to find and add further networks. Save profiles and set priorities as available in your firmware.
-10. After adding networks, test reconnect/fallback behavior and internet access through the gateway.
+1. Download `ESP8266_Universal_Gateway.ino` and open it in Arduino IDE.
+2. In the first-boot profile list near the top, replace `YOUR_HOME_WIFI` and `YOUR_WIFI_PASSWORD` with an existing WiFi network's credentials. Do not commit real passwords to a public repository.
+3. Verify/compile the sketch and upload it to your NodeMCU.
+4. Open Serial Monitor at **115200 baud** and watch the startup messages.
+5. The gateway also starts its own access point: default SSID **ESP-Gateway-Setup**, password **ChangeMe123** (change these in the firmware/settings; change default credentials before deployment).
+6. Connect your PC or phone to this AP. If the device warns that the WiFi has no internet, stay connected to it.
+7. Open **http://192.168.4.1/** in your browser.
+8. The web portal uses HTTP Basic Authentication. Default username **admin**, password **ChangePortalPassword**. Change these credentials in Settings.
+9. Open **WiFi Scan** to see networks or manually enter an SSID/password and attempt a connection.
+10. Open **Profiles** to save additional networks (up to 10 total). Profiles are tried in slot order. Use the open-network checkbox only for networks that are genuinely open and accessible.
+11. Open **Settings** to rename the AP, change its password and web login, and enable/disable automatic open-network fallback.
+12. Test connecting a client device to the gateway AP and check its internet access. NAT/NAPT support varies with core/build and should be confirmed on your hardware.
 
-## Operating the web interface
+## Web portal pages
 
-Depending on the firmware build, the portal may provide:
+- **Dashboard:** Upstream STA information, gateway AP information, client count, NAT/internet status, memory, uptime, CPU, flash and reset information.
+- **WiFi Scan:** Scan nearby networks and manually attempt a connection.
+- **Profiles:** Add/update or remove saved upstream network profiles.
+- **Settings:** Change AP SSID/password and portal username/password; toggle open-network fallback.
 
-- Dashboard with upstream connection and gateway AP status
-- WiFi scanner and manual connection form
-- Saved WiFi profiles and priority/fallback behavior
-- System information and memory diagnostics
-- AP client count
-- Network and NAT status
-- Notification/webhook settings
+## Serial monitor commands
 
-Names, menu locations, and available controls may differ between revisions.
+Set the Serial Monitor to **115200 baud**. Enter one command per line:
 
-## Serial monitor
+| Command | Action |
+|---|---|
+| `HELP` | List commands |
+| `STATUS` | Print detailed STA/AP/system status |
+| `SCAN` | Scan and print nearby networks |
+| `RECONNECT` | Retry saved networks, then optional open-network fallback |
 
-Use **115200 baud**. Serial diagnostics are intended to show connection and system state and help troubleshooting. The firmware may also accept commands such as `STATUS`, `SCAN`, `RECON`, and `HELP`; command availability depends on the version.
+Status details are printed automatically every 15 seconds.
 
 ## Troubleshooting
 
-- **Cannot access the portal:** Confirm you are connected to the gateway's AP, then try `http://192.168.4.1/`. Temporarily disable mobile data/VPN if the phone switches away from the AP.
-- **No internet through the gateway:** Confirm the upstream network works, verify the upstream connection in the dashboard/Serial Monitor, and check NAT/NAPT status. NAT support depends on the installed core/firmware.
-- **First setup fails:** Ensure at least one configured existing WiFi network is available and its SSID/password are correct.
-- **Network asks for a login page:** Captive portals are not universally supported. Some public/hotel networks require a browser login and may not be usable as an automatic upstream.
-- **WiFi reconnects slowly:** The ESP8266 has limited resources; scans and reconnect attempts can temporarily interrupt the web interface.
-- **Compilation errors:** Use the ESP8266 Arduino Core version specified above and verify the selected NodeMCU board. Report the full compiler output and firmware version.
+- **Portal won't open:** Connect to the gateway AP and enter `http://192.168.4.1/`. Avoid switching to mobile data or another WiFi network while accessing it.
+- **Authentication prompt:** Use the configured web username and password. Change the defaults.
+- **No upstream connection:** Verify at least one saved profile is correct and within range. The first boot profile is configured in the sketch.
+- **No downstream internet:** Check upstream status and NAT status on the dashboard/Serial Monitor. NAPT depends on the core's lwIP configuration.
+- **Public WiFi asks for a login page:** Captive portal sign-in is not bypassed automatically; some networks cannot be used with this gateway.
+- **Slow reconnect:** Reconnection attempts may temporarily delay web service because connection attempts and scans are resource-intensive.
+- **Compile errors:** Confirm board and core selections, then share the complete compiler error log and line number.
 
-## Security and limitations
+## Security / limitations
 
-- Use strong AP and portal credentials; change any default credentials before deployment.
-- Do not publish personal WiFi SSIDs/passwords, notification credentials, or other secrets.
-- Open WiFi does not mean bypassing access controls. Captive portal or other authentication requirements must be handled legitimately and may not be compatible.
-- The ESP8266 has limited RAM and only one 2.4 GHz WiFi radio. AP and STA operation share radio/channel constraints.
-- A MAC-address blocklist interface, if present, should not be assumed to actively disconnect or prevent devices unless enforcement is confirmed in the firmware.
-- Webhook notifications require an external provider and configuration. They are not automatically a working email or SMS service.
-- The gateway is not a replacement for a secure commercial router/firewall.
+- Change default AP and web login credentials before use.
+- Do not commit private WiFi credentials, passwords, phone numbers, or email addresses.
+- Open-network fallback may connect to an unsecured network. Use only networks you are permitted to use.
+- Captive portals, vouchers, SMS logins and other access controls are not bypassed.
+- ESP8266 has limited RAM and a single 2.4 GHz radio; AP and STA share radio/channel constraints.
+- NAT/NAPT is not guaranteed in every ESP8266 core configuration.
+- The web interface uses HTTP and Basic Authentication; it is not encrypted. Do not use it over untrusted networks.
+- This project is experimental and should not be used as the sole security boundary for a network.
 
-## Files
+## Repository files
 
-- `ESP8266_Universal_Gateway.ino` — firmware source (to be added/updated)
-- `README.md` — installation and user guide
-- `SPECIFICATIONS.md` — technical overview and limitations
+- `ESP8266_Universal_Gateway.ino` — firmware source
+- `README.md` — setup and operating guide
+- `SPECIFICATIONS.md` — technical specifications and known limitations
 
 ## License
 
