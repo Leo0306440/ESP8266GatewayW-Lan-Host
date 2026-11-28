@@ -1,101 +1,107 @@
 # Technical Specifications — ESP8266 Universal WiFi Gateway
 
-## Project overview
+**Firmware:** 3.2  
+**Status:** Development / experimental; compile and hardware validation still required.
 
-A small WiFi gateway/repeater built around the ESP8266 NodeMCU board. It connects as a station to an upstream WiFi network and can simultaneously operate an access point for downstream devices. Internet forwarding is provided through NAT/NAPT when supported and enabled in the firmware.
+## Hardware target
 
-**Status:** Development / experimental. This document describes the intended architecture and known project configuration. Verify implementation against the firmware release you are using.
-
-## Hardware specifications
-
-| Item | Specification |
+| Component | Specification |
 |---|---|
-| MCU / WiFi | ESP8266 |
-| Board target | NodeMCU 1.0 (ESP-12E) |
-| Radio | 2.4 GHz WiFi (single radio) |
-| Modes | Station (STA), Access Point (AP), AP+STA |
-| Programming interface | USB / serial via development board |
-| Power | USB supply appropriate for the NodeMCU board |
-| External storage | No required external storage; persistent storage may use onboard flash / LittleFS |
+| MCU | ESP8266 |
+| Development board | NodeMCU 1.0 (ESP-12E) |
+| WiFi band | 2.4 GHz |
+| Radio | Single radio, AP + STA mode |
+| Programming | USB serial through development board |
+| Power | USB supply appropriate for NodeMCU |
+| External storage | Not required; settings use EEPROM emulation in onboard flash |
 
-## Development environment
+## Software target
 
-| Item | Target setting |
+| Item | Target |
 |---|---|
 | IDE | Arduino IDE |
-| ESP8266 Arduino Core | 3.1.2 |
-| Board selection | NodeMCU 1.0 (ESP-12E Module) |
-| Serial baud rate | 115200 |
-| Firmware language | Arduino C++ |
+| Arduino core | ESP8266 Arduino Core 3.1.2 |
+| Board menu | NodeMCU 1.0 (ESP-12E Module) |
+| Language | Arduino C++ |
+| Serial | 115200 baud |
+| Web server | ESP8266WebServer |
+| Persistent configuration | EEPROM |
+| Local name | esp-gateway.local (mDNS, if available) |
+| Network forwarding | lwIP NAPT, if available in selected core configuration |
 
-## Network design
+## Network architecture
 
-- **Upstream:** ESP8266 STA connects to a configured WiFi network.
-- **Downstream:** ESP8266 AP provides a local network for user devices.
-- **Forwarding:** NAT/NAPT is intended to share upstream connectivity with downstream clients.
-- **Radio constraint:** AP and STA share the ESP8266's single radio; channel behavior and performance are constrained by the upstream network.
-- **Initial provisioning:** At least one known, existing WiFi network with internet access must be configured for first startup. After connecting to that network and accessing the portal, users can add further network profiles.
+- **Upstream STA:** Connects to an existing WiFi network.
+- **Downstream AP:** Gateway creates a local WiFi network for client devices.
+- **AP address:** 192.168.4.1 by default.
+- **AP subnet:** 255.255.255.0 by default.
+- **AP channel:** Configured initially as channel 6; AP and STA share the ESP8266 radio and channel behavior.
+- **NAT/NAPT:** Intended to forward client traffic through the upstream connection; feature depends on compatible lwIP/core support and needs testing on target hardware.
+- **First-time provisioning:** At least one existing WiFi profile must be configured in source code before initial upload. After connecting to the gateway AP and opening the web portal, additional profiles can be saved.
 
-## Intended features
+## Firmware features in v3.2
 
-- Up to 10 saved WiFi profiles (firmware/configuration dependent)
-- Automatic upstream selection and fallback among configured profiles
-- Optional open WiFi connection attempts
-- Web configuration and status dashboard
-- WiFi scanning and manual upstream connection
-- System diagnostics and serial reporting
-- AP client count reporting
-- mDNS access (if enabled and available)
-- Persistent settings using onboard flash/LittleFS (if implemented)
-- Webhook notification framework (requires external service configuration)
+- AP + STA operation
+- 10 stored WiFi profiles
+- Automatic attempts to connect saved networks
+- Optional open network fallback, selectable from web settings
+- WiFi scan and manual upstream connection
+- Web dashboard and Basic Authentication
+- Save/update/delete profiles
+- AP SSID and password configuration
+- Web login credentials configuration
+- System/network status output
+- Periodic serial diagnostics every 15 seconds
+- Serial command interface: HELP, STATUS, SCAN, RECONNECT
+- NAT initialization attempt and state reporting
+- mDNS service announcement when available
 
-## Monitoring / diagnostics
+## Diagnostic information
 
-Depending on firmware build, monitoring may report:
+Dashboard and Serial Monitor report the supported values including:
 
-- Free heap / RAM
-- Largest free heap block and heap fragmentation only when supported by the core/build
-- Stack availability (if supported)
-- CPU frequency
-- Uptime and reset reason
-- STA connection state, SSID, IP, gateway, subnet, DNS, RSSI, channel and MAC
-- Gateway AP SSID, IP, gateway, subnet, MAC, radio channel and connected-client count
-- NAT/NAPT and internet-check status
+- STA connection state and SSID
+- STA IP, gateway, subnet, DNS, RSSI, channel and MAC
+- AP SSID, IP, gateway, subnet, MAC, channel and connected client count
+- NAT initialization status and simple internet reachability check
+- Free heap, CPU frequency, uptime and reset reason
+- Flash size, sketch size and remaining sketch space
+- Number of saved profiles and open-network fallback setting
 
-Not all memory metrics are exposed by every ESP8266 Arduino Core build. The firmware should omit unsupported metrics rather than call unavailable APIs.
+The largest heap block, heap fragmentation, detailed stack metrics, per-client IP/MAC listing, and active MAC-blocking enforcement are not provided in this firmware release.
 
 ## Web portal
 
-Typical portal access address: **http://192.168.4.1/** when connected to the gateway AP. mDNS may provide **http://esp-gateway.local/** when enabled and resolvable on the client device.
+Portal address: **http://192.168.4.1/**  
+Default AP SSID: **ESP-Gateway-Setup**  
+Default AP password: **ChangeMe123**  
+Default portal username: **admin**  
+Default portal password: **ChangePortalPassword**
 
-Portal features and authentication depend on firmware configuration. AP SSID/password and portal username/password should be changed from example values before public deployment.
+Change all default credentials before using the gateway outside a private test setup. The web portal uses unencrypted HTTP and Basic Authentication.
 
-## Known limitations and cautions
+## Known limitations
 
-- ESP8266 has constrained RAM, processing power, and a single 2.4 GHz radio.
-- WiFi scans and reconnect attempts can disrupt responsiveness.
-- Captive-portal login support is not universal; public networks requiring browser-based authentication may not be connectable automatically.
-- NAT/NAPT availability is dependent on the selected ESP8266 core and firmware integration.
-- Webhook notification support is not itself an email/SMS delivery provider.
-- A stored MAC blocklist must not be assumed to enforce blocking unless firmware enforcement is implemented and tested.
-- This is an experimental gateway project and should not be used as the sole security boundary for a network.
+- Firmware has not been compiled or tested on hardware as part of this repository update.
+- Captive portal authentication is not automatically bypassed.
+- Open WiFi fallback can be risky and should be disabled if not desired.
+- NAT/NAPT compatibility depends on ESP8266 core and lwIP build configuration.
+- ESP8266 has limited RAM, throughput, and one shared 2.4 GHz radio.
+- Web portal reconnection/scanning may temporarily affect responsiveness.
+- Notifications (email/SMS/webhook), MAC blocklist enforcement, and per-client details are not implemented.
+- This is not a production-grade router/firewall replacement.
 
-## Verification checklist
+## Release verification checklist
 
-Before considering a release stable, test on the target NodeMCU:
-
-- [ ] Compile using the specified board and ESP8266 core
-- [ ] First boot with one configured working upstream network
-- [ ] Gateway AP remains available while STA connects
-- [ ] Portal login and WiFi scan
-- [ ] Add/save a second WiFi profile
-- [ ] Manual connection and automatic fallback
-- [ ] Downstream client obtains an address
-- [ ] NAT/NAPT internet access from a downstream client
-- [ ] Serial diagnostics and periodic status output
-- [ ] Reboot and confirm saved settings persist
-- [ ] Verify all advertised management/security features actually work
-
-## Versioning
-
-Keep this document aligned with the firmware release. Firmware changes should be tested on real hardware and reflected in the README and specifications before being marked stable.
+- [ ] Compile using the intended ESP8266 core and board target
+- [ ] First boot with one valid configured WiFi profile
+- [ ] AP remains accessible while STA connects
+- [ ] Web portal authentication
+- [ ] WiFi scan and manual connect
+- [ ] Save/update/delete profile and reboot to confirm persistence
+- [ ] Add additional profiles from portal
+- [ ] Open fallback on/off behavior
+- [ ] AP client connects and receives network configuration
+- [ ] NAT/NAPT forwarding test from AP client
+- [ ] Serial commands and periodic AP/STA reporting
+- [ ] Settings persistence after restart
