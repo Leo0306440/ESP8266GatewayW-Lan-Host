@@ -1,5 +1,5 @@
 /*
-  ESP8266 UNIVERSAL GATEWAY
+  ESP8266 UNIVERSAL GATEWAY LITE
   Version: 3.2 (repository release)
   Target: NodeMCU 1.0 (ESP-12E)
   ESP8266 Arduino Core: 3.1.2
@@ -163,7 +163,7 @@ String pageHeader(const String& title) {
   s += F("<h1>ESP8266 Universal Gateway</h1><nav><a href='/'>Dashboard</a><a href='/wifi'>WiFi Scan</a><a href='/profiles'>Profiles</a><a href='/settings'>Settings</a></nav><hr>");
   return s;
 }
-String pageFooter() { return F("<hr><small>ESP8266 Universal Gateway firmware 3.2</small></body></html>"); }
+String pageFooter() { return F("<hr><small>ESP8266 Universal Gateway LITE firmware 3.2</small></body></html>"); }
 String statusBadge(bool ok) { return ok ? F("<span class='good'>ONLINE / OK</span>") : F("<span class='bad'>OFFLINE / NO</span>"); }
 String statusPage() {
   String s = pageHeader("Dashboard");
