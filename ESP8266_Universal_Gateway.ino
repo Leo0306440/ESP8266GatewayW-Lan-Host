@@ -36,40 +36,103 @@
 #include <lwip/napt.h>
 #include <lwip/dns.h>
 
+// ================= USER CONFIGURATION (EDIT BEFORE FIRST FLASH) =================
+// Hardware target: NodeMCU 1.0 (ESP-12E). Keep passwords private.
+// Profile slots are tried in order. Leave unused slots blank.
+// Protected WiFi: set SSID and password; OPEN=0.
+// Open WiFi: set SSID, leave password blank, and OPEN=1.
 #define MAX_WIFI_PROFILES 10
 #define EEPROM_SIZE 2048
 #define EEPROM_MAGIC 0x47575432UL
-#define AUTO_OPEN_WIFI true
+
+#define WIFI_SSID_1 "YOUR_HOME_WIFI"
+#define WIFI_PASSWORD_1 "YOUR_WIFI_PASSWORD"
+#define WIFI_OPEN_1 0
+#define WIFI_SSID_2 ""
+#define WIFI_PASSWORD_2 ""
+#define WIFI_OPEN_2 0
+#define WIFI_SSID_3 ""
+#define WIFI_PASSWORD_3 ""
+#define WIFI_OPEN_3 0
+#define WIFI_SSID_4 ""
+#define WIFI_PASSWORD_4 ""
+#define WIFI_OPEN_4 0
+#define WIFI_SSID_5 ""
+#define WIFI_PASSWORD_5 ""
+#define WIFI_OPEN_5 0
+#define WIFI_SSID_6 ""
+#define WIFI_PASSWORD_6 ""
+#define WIFI_OPEN_6 0
+#define WIFI_SSID_7 ""
+#define WIFI_PASSWORD_7 ""
+#define WIFI_OPEN_7 0
+#define WIFI_SSID_8 ""
+#define WIFI_PASSWORD_8 ""
+#define WIFI_OPEN_8 0
+#define WIFI_SSID_9 ""
+#define WIFI_PASSWORD_9 ""
+#define WIFI_OPEN_9 0
+#define WIFI_SSID_10 ""
+#define WIFI_PASSWORD_10 ""
+#define WIFI_OPEN_10 0
+
+// Gateway setup hotspot (AP) credentials.
+#define GATEWAY_AP_SSID "ESP-Gateway-Setup"
+#define GATEWAY_AP_PASSWORD "ChangeMe123" // Minimum 8 characters
+
+// Web portal login.
+#define WEB_LOGIN_USERNAME "admin"
+#define WEB_LOGIN_PASSWORD "ChangePortalPassword"
+
+// Gateway behavior and network settings.
+#define AUTO_OPEN_WIFI true        // Try nearby open WiFi if saved networks fail.
+#define MDNS_HOSTNAME "esp-gateway" // Access as http://esp-gateway.local (where supported)
+#define AP_CHANNEL 6               // WiFi channel 1-13; STA and AP share the radio
+#define AP_IP_ADDRESS 192,168,4,1
+#define AP_SUBNET_MASK 255,255,255,0
+#define WEB_SERVER_PORT 80
+#define SERIAL_MONITOR_BAUD 115200
+
+// Timing and NAT settings.
 #define STATUS_INTERVAL_MS 15000UL
 #define CONNECT_TIMEOUT_MS 18000UL
+#define INTERNET_CHECK_INTERVAL_MS 30000UL
 #define NAT_TABLE_SIZE 1000
 #define NAT_PORTMAP_SIZE 10
+// ================= END USER CONFIGURATION ======================================
 
-// ===== FIRST-BOOT CONFIGURATION: ENTER AT LEAST ONE EXISTING WLAN =====
 struct WiFiProfile {
   char ssid[33];
   char password[65];
   uint8_t open;
 };
 
-// Profiles are copied into persistent EEPROM on first boot.
-// Use empty placeholders for unused entries. Keep credentials private.
+// Initial profiles are copied to EEPROM on first boot only.
+// After that, manage WiFi profiles from the web portal. EEPROM is not
+// automatically erased when these compile-time defaults are changed.
 WiFiProfile initialProfiles[MAX_WIFI_PROFILES] = {
-  {"YOUR_HOME_WIFI", "YOUR_WIFI_PASSWORD", 0},
-  {"", "", 0}, {"", "", 0}, {"", "", 0}, {"", "", 0},
-  {"", "", 0}, {"", "", 0}, {"", "", 0}, {"", "", 0}, {"", "", 0}
+  {WIFI_SSID_1, WIFI_PASSWORD_1, WIFI_OPEN_1},
+  {WIFI_SSID_2, WIFI_PASSWORD_2, WIFI_OPEN_2},
+  {WIFI_SSID_3, WIFI_PASSWORD_3, WIFI_OPEN_3},
+  {WIFI_SSID_4, WIFI_PASSWORD_4, WIFI_OPEN_4},
+  {WIFI_SSID_5, WIFI_PASSWORD_5, WIFI_OPEN_5},
+  {WIFI_SSID_6, WIFI_PASSWORD_6, WIFI_OPEN_6},
+  {WIFI_SSID_7, WIFI_PASSWORD_7, WIFI_OPEN_7},
+  {WIFI_SSID_8, WIFI_PASSWORD_8, WIFI_OPEN_8},
+  {WIFI_SSID_9, WIFI_PASSWORD_9, WIFI_OPEN_9},
+  {WIFI_SSID_10, WIFI_PASSWORD_10, WIFI_OPEN_10}
 };
 
-const char* DEFAULT_AP_SSID = "ESP-Gateway-Setup";
-const char* DEFAULT_AP_PASSWORD = "ChangeMe123"; // min. 8 chars
-const char* DEFAULT_WEB_USER = "admin";
-const char* DEFAULT_WEB_PASSWORD = "ChangePortalPassword";
-const char* MDNS_HOST = "esp-gateway";
-const uint8_t AP_CHANNEL = 6;
-const IPAddress AP_IP(192, 168, 4, 1);
-const IPAddress AP_MASK(255, 255, 255, 0);
-const uint16_t WEB_PORT = 80;
-const uint32_t SERIAL_BAUD = 115200;
+const char* DEFAULT_AP_SSID = GATEWAY_AP_SSID;
+const char* DEFAULT_AP_PASSWORD = GATEWAY_AP_PASSWORD;
+const char* DEFAULT_WEB_USER = WEB_LOGIN_USERNAME;
+const char* DEFAULT_WEB_PASSWORD = WEB_LOGIN_PASSWORD;
+const char* MDNS_HOST = MDNS_HOSTNAME;
+const uint8_t AP_CHANNEL = AP_CHANNEL;
+const IPAddress AP_IP(AP_IP_ADDRESS);
+const IPAddress AP_MASK(AP_SUBNET_MASK);
+const uint16_t WEB_PORT = WEB_SERVER_PORT;
+const uint32_t SERIAL_BAUD = SERIAL_MONITOR_BAUD;
 
 struct GatewayConfig {
   uint32_t magic;
@@ -511,7 +574,7 @@ void loop() {
   if (mdnsActive) MDNS.update();
   serialInput();
   monitorManualConnection();
-  if (millis() - lastInternetCheck >= 30000UL) {
+  if (millis() - lastInternetCheck >= INTERNET_CHECK_INTERVAL_MS) {
     lastInternetCheck = millis();
     checkInternet();
   }
