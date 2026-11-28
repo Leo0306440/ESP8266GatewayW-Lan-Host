@@ -167,6 +167,18 @@ String pageFooter() { return F("<hr><small>ESP8266 Universal Gateway LITE firmwa
 String statusBadge(bool ok) { return ok ? F("<span class='good'>ONLINE / OK</span>") : F("<span class='bad'>OFFLINE / NO</span>"); }
 String statusPage() {
   String s = pageHeader("Dashboard");
+  // Show usable portal addresses prominently. STA address is only valid when connected.
+  String staPortalIP = (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString() : String("Not connected");
+  String apPortalIP = WiFi.softAPIP().toString();
+  s += F("<section><h2>Portal access addresses</h2><p><b>Home/router WiFi (STA):</b> ");
+  if (WiFi.status() == WL_CONNECTED) {
+    s += "<a href='http://" + staPortalIP + "/'>http://" + staPortalIP + "/</a>";
+  } else {
+    s += F("Not connected to a router WiFi network");
+  }
+  s += F("</p><p><b>ESP hotspot (AP):</b> ");
+  s += "<a href='http://" + apPortalIP + "/'>http://" + apPortalIP + "/</a>";
+  s += F("</p></section>");
   s += F("<section><h2>Upstream WiFi (STA)</h2><table>");
   s += "<tr><th>Status</th><td>" + String(WiFi.status() == WL_CONNECTED ? "Connected" : "Disconnected") + "</td></tr>";
   s += "<tr><th>SSID</th><td>" + htmlEscape(WiFi.status() == WL_CONNECTED ? WiFi.SSID() : String("-")) + "</td></tr>";
