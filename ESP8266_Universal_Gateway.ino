@@ -170,7 +170,7 @@ String statusPage() {
   s += F("<section><h2>Upstream WiFi (STA)</h2><table>");
   s += "<tr><th>Status</th><td>" + String(WiFi.status() == WL_CONNECTED ? "Connected" : "Disconnected") + "</td></tr>";
   s += "<tr><th>SSID</th><td>" + htmlEscape(WiFi.status() == WL_CONNECTED ? WiFi.SSID() : String("-")) + "</td></tr>";
-  s += "<tr><th>IP address</th><td>" + WiFi.localIP().toString() + "</td></tr>";
+  s += "<tr><th>IP address / Portal (STA)</th><td><a href='http://" + WiFi.localIP().toString() + "/'>" + WiFi.localIP().toString() + "</a></td></tr>";
   s += "<tr><th>Gateway</th><td>" + WiFi.gatewayIP().toString() + "</td></tr>";
   s += "<tr><th>Subnet</th><td>" + WiFi.subnetMask().toString() + "</td></tr>";
   s += "<tr><th>DNS 1</th><td>" + WiFi.dnsIP(0).toString() + "</td></tr>";
@@ -179,7 +179,7 @@ String statusPage() {
   s += "<tr><th>MAC</th><td>" + WiFi.macAddress() + "</td></tr></table></section>";
   s += F("<section><h2>Gateway Access Point (AP)</h2><table>");
   s += "<tr><th>SSID</th><td>" + htmlEscape(config.apSsid) + "</td></tr>";
-  s += "<tr><th>IP</th><td>" + WiFi.softAPIP().toString() + "</td></tr>";
+  s += "<tr><th>IP / Portal (AP)</th><td><a href='http://" + WiFi.softAPIP().toString() + "/'>" + WiFi.softAPIP().toString() + "</a></td></tr>";
   s += "<tr><th>Gateway</th><td>" + WiFi.softAPIP().toString() + "</td></tr>";
   s += "<tr><th>Subnet</th><td>255.255.255.0</td></tr>";
   s += "<tr><th>MAC</th><td>" + WiFi.softAPmacAddress() + "</td></tr>";
